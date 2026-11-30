@@ -28,6 +28,11 @@ may lose their centers; it cannot reliably identify every app's text or progress
 controls. It reduces lit area/brightness, not the need for monitor
 firmware protection. No credentials, screenshots or window contents are persisted.
 
+Background sampling stays inside each window's client frame and excludes
+transparent rounded corners and compositor shadows. The content filter replaces
+the previous window-wide filter. Black monitor backdrops and thin window outlines
+are separate parts of the AOD overlay and remain enabled.
+
 The ZenOS GNOME profile enables AOD by default; set
 `desktops.gnome.aod.enable = false` to keep native idle/automatic lock defaults.
 Both styles preserve colors by default, with an optional **Grayscale** switch.
@@ -64,3 +69,6 @@ geometry and responsiveness. `gjs -m tools/check-preview-images.js <preview-root
 checks actual shader output for mixed light/dark/tinted panels, filled strokes,
 colored progress bars, picture suppression and grayscale. Visual acceptance is
 recorded separately from tests.
+Rounded/shadow fixtures also check for stray lit edge pixels. An optional private
+`AOD_TEST_IMAGE` fixture runs through the full AOD overlay, including its black
+backdrop and window outline, rather than displaying the filter alone.

@@ -215,7 +215,7 @@ export default class AodExtension extends Extension {
                     frame.set_position(rect.x,rect.y);frame.set_size(rect.width,rect.height);
                     // Window actors include compositor shadows outside the client frame.
                     clone.set_clip(rect.x-x,rect.y-y,rect.width,rect.height);
-                    effect.update(width,height,source.get_resource_scale());clone.show();frame.show();
+                    effect.update(width,height,source.get_resource_scale(),[rect.x-x,rect.y-y,rect.width,rect.height]);clone.show();frame.show();
                 };
                 entry={clone,frame,effect,signal:source.connect('notify::allocation',sync)};
                 this._clones.set(source,entry);sync();

@@ -53,3 +53,30 @@ for(let y=60;y<540;y++)for(let x=60;x<940;x++){
  if(grayBytes[i]!==grayBytes[i+1]||grayBytes[i]!==grayBytes[i+2])throw Error('Mixed grayscale contains color');
 }
 print(JSON.stringify({mixedSurfaces:surfaces,filledStrokes:strokes,coloredBars:bars,photoMean}));
+
+const rounded=GdkPixbuf.Pixbuf.new_from_file(root+'/rounded-aod.png'),roundBytes=rounded.get_pixels();
+let edgePeak=0;
+for(let y=60;y<380;y++)for(let x=1040;x<1440;x++){
+ if(x>=1092&&x<1356&&y>=142&&y<232)continue;
+ const i=y*rounded.rowstride+x*rounded.n_channels;
+ edgePeak=Math.max(edgePeak,roundBytes[i],roundBytes[i+1],roundBytes[i+2]);
+}
+if(edgePeak>1)throw Error(`Rounded corners/shadow lit the background: ${edgePeak}`);
+print(JSON.stringify({roundedCornerAndShadowPeak:edgePeak}));
+for(const [x,y,kind] of [[1503,140,'text'],[1610,188,'progress']]){
+ const i=y*rounded.rowstride+x*rounded.n_channels;
+ if(Math.max(roundBytes[i],roundBytes[i+1],roundBytes[i+2])<50)throw Error(`Translucent surface lost ${kind}`);
+}
+
+if(GLib.file_test(root+'/content-aod.png',GLib.FileTest.EXISTS)){
+ const content=GdkPixbuf.Pixbuf.new_from_file(root+'/content-aod.png'),bytes=content.get_pixels();
+ let outsideLit=0,outlineLit=0;
+ for(let y=0;y<content.height;y++)for(let x=0;x<content.width;x++){
+  const i=y*content.rowstride+x*content.n_channels,peak=Math.max(bytes[i],bytes[i+1],bytes[i+2]);
+  if((x<40||x>=1880||y<40||y>=1075)&&peak)outsideLit++;
+  if(y===40&&x>=80&&x<1840&&peak>20)outlineLit++;
+ }
+ if(outsideLit)throw Error(`Content preview exposes ${outsideLit} wallpaper/panel pixels`);
+ if(outlineLit<1700)throw Error(`Content preview lost window outline: ${outlineLit}`);
+ print(JSON.stringify({contentWallpaperBlack:true,outlinePixels:outlineLit}));
+}
