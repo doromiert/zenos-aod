@@ -28,3 +28,28 @@ for(const name of ['grayscale.png','lockscreen.png']){
  if(!lit)throw Error(`${name} is blank`);
 }
 print('Grayscale verified for live windows and native lockscreen');
+
+const mixed=GdkPixbuf.Pixbuf.new_from_file(root+'/mixed-aod.png');
+const mixedBytes=mixed.get_pixels();
+function pixel(x,y){const i=y*mixed.rowstride+x*mixed.n_channels;return Array.from(mixedBytes.slice(i,i+3));}
+const surfaces=[],strokes=[],bars=[];
+for(let panel=0;panel<3;panel++){
+ const x=60+panel%2*440,y=60+Math.floor(panel/2)*240;
+ const surface=pixel(x+320,y+190),stroke=pixel(x+43,y+80),bar=pixel(x+150,y+128);
+ if(Math.max(...surface)>1)throw Error(`Mixed panel ${panel} background remains lit: ${surface}`);
+ if(Math.min(...stroke)<50)throw Error(`Mixed panel ${panel} lost filled text: ${stroke}`);
+ if(bar[2]<50||bar[2]<bar[0]+15||bar[2]<bar[1]+5)throw Error(`Mixed panel ${panel} lost blue progress: ${bar}`);
+ surfaces.push(surface);strokes.push(stroke);bars.push(bar);
+}
+let photoSum=0,photoPixels=0;
+for(let y=360;y<500;y++)for(let x=540;x<890;x++){
+ photoSum+=Math.max(...pixel(x,y));photoPixels++;
+}
+const photoMean=photoSum/photoPixels;
+if(photoMean>8)throw Error(`Picture is still broadly illuminated: ${photoMean}`);
+const mixedGray=GdkPixbuf.Pixbuf.new_from_file(root+'/mixed-grayscale.png'),grayBytes=mixedGray.get_pixels();
+for(let y=60;y<540;y++)for(let x=60;x<940;x++){
+ const i=y*mixedGray.rowstride+x*mixedGray.n_channels;
+ if(grayBytes[i]!==grayBytes[i+1]||grayBytes[i]!==grayBytes[i+2])throw Error('Mixed grayscale contains color');
+}
+print(JSON.stringify({mixedSurfaces:surfaces,filledStrokes:strokes,coloredBars:bars,photoMean}));

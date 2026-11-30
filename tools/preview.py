@@ -17,7 +17,7 @@ mode='zenos-aod-preview';meta=json.loads((dest/'metadata.json').read_text());met
 setup=root/'data/gnome-shell/extensions/aod-test@zenos.test';setup.mkdir(exist_ok=True)
 (setup/'metadata.json').write_text(json.dumps({'uuid':setup.name,'name':'AOD test','description':'Isolated native test','shell-version':['50'],'session-modes':['user','unlock-dialog',mode]}))
 shutil.copyfile(source/'tools/preview-setup.js',setup/'extension.js')
-for name in ['native-test.js','test-window.js']:shutil.copyfile(source/'tools'/name,setup/name)
+for name in ['native-test.js','test-window.js','filter-test.js']:shutil.copyfile(source/'tools'/name,setup/name)
 (root/f'system/gnome-shell/modes/{mode}.json').write_text(json.dumps({'parentMode':'user','isPrimary':True,'enabledExtensions':[uuid,setup.name],'components':[],'showWelcomeDialog':False}))
 real_runtime=os.environ.get('XDG_RUNTIME_DIR','/run/user/1000')
 gjs=str(next(Path('/nix/store').glob('*-gjs-1.88.1/bin/gjs')))

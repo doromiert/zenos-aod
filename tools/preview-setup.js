@@ -21,6 +21,11 @@ export default class Setup extends Extension {
   const shellSettings=new Gio.Settings({schema_id:'org.gnome.shell'});
   shellSettings.set_strv('enabled-extensions',['aod@neg-zero.com','aod-test@zenos.test','CustomizeClockOnLockScreen@pratap.fastmail.fm']);
   shellSettings.set_boolean('disable-user-extensions',false);
+  if(GLib.getenv('AOD_FILTER_ONLY')==='1'){
+   Main.overview.hide();await delay(200);
+   const test=await import(this.dir.get_child('filter-test.js').get_uri());await test.run(this,aod);
+   this.write('result.json',{pass:true,filterOnly:true});return;
+  }
   if(GLib.getenv('AOD_INTERACTIVE')!=='1'){
    const test=await import(this.dir.get_child('native-test.js').get_uri());await test.run(this,aod);return;
   }

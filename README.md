@@ -2,8 +2,11 @@
 
 GNOME Shell 50 extension for a live, dim display without locking, logging out,
 pausing agents, or taking screenshots. All monitors turn black behind live window
-clones. The contrast filter preserves filled foreground strokes, filled progress
-bars and thin window frames. Content refreshes once a second; a small pixel shift
+clones. The filter finds repeated nearby surface colors and removes those
+backgrounds independently in each part of a window. This keeps light and dark
+panels black together, without inverting pictures or choosing one polarity for
+the entire window. Filled foreground strokes, narrow progress bars and thin
+window frames remain dimly visible in their original hues. Content refreshes once a second; a small pixel shift
 runs every minute, choosing a random offset without consecutive repeats. First pointer, keyboard, scroll or touch input wakes the display
 and consumes that event so it cannot accidentally activate an underlying control.
 
@@ -18,9 +21,11 @@ through new windows, focus/workspace changes, notifications and new inhibitors.
 Only nonsynthetic HID input wakes it; explicit controls and real manual locking
 retain their normal cleanup behavior. Locking manually remains available.
 
-This is a visual filter, not semantic UI extraction. Pictures and other bright
-content may remain visible; it cannot reliably identify every app's text or
-progress controls. It reduces lit area/brightness, not the need for monitor
+This is a local visual filter, not semantic UI extraction. Smooth picture areas
+and busy textures are suppressed, but some high-contrast picture details may
+remain. Solid foreground shapes thicker than the 24-logical-pixel neighborhood
+may lose their centers; it cannot reliably identify every app's text or progress
+controls. It reduces lit area/brightness, not the need for monitor
 firmware protection. No credentials, screenshots or window contents are persisted.
 
 The ZenOS GNOME profile enables AOD by default; set
@@ -55,4 +60,7 @@ code never writes preview screenshots. Running Steam in the MDK is a separate,
 explicit manual test using the user's normal client profile.
 
 Native tests cover pointer and keyboard wake, live updates, cleanup, window
-geometry and responsiveness. Visual acceptance is recorded separately from tests.
+geometry and responsiveness. `gjs -m tools/check-preview-images.js <preview-root>`
+checks actual shader output for mixed light/dark/tinted panels, filled strokes,
+colored progress bars, picture suppression and grayscale. Visual acceptance is
+recorded separately from tests.

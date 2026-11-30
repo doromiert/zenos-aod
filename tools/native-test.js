@@ -126,6 +126,8 @@ export async function run(setup,aod){
   let removed=false;tile.connect('destroy',()=>{removed=true;});
   aod.disable();assert(removed,'tile survived extension disable');
   aod.enable();assert(aod._toggle!==tile&&aod._toggle.get_parent(),'tile failed to return after re-enable');
+  const filterTest=await import(setup.dir.get_child('filter-test.js').get_uri());
+  await filterTest.run(setup,aod);
   assert(beat<400,'UI heartbeat exceeded400ms');
   setup.write('result.json',{pass:true,nativeWindow:true,liveUpdates:true,filledText:true,windowFrame:true,shadowClipped:true,themeRestore:true,nativeLockscreen:true,sharedPreferences:true,grayscaleBothModes:true,quickSettingsTile:true,frameRect:{x:initialRect.x,y:initialRect.y,width:initialRect.width,height:initialRect.height},keyboardWake:true,pointerWake:true,cleanup:true,idleInhibitors:true,fullscreenGuard:true,fullscreenReplyRace:true,fullscreenManualPreview:true,nativeIdleTimeout:true,hidOnlyWake:true,backgroundWindow:true,buttonWake:true,scrollWake:true,maxGap:beat});
  }finally{GLib.source_remove(timer);aod.wake();popup?.force_exit();app.force_exit();}
