@@ -3,7 +3,10 @@
 GNOME Shell 50 extension for a live, dim display without locking, logging out,
 pausing agents, or taking screenshots. All monitors turn black behind live window
 clones. The filter finds repeated nearby surface colors and removes those
-backgrounds independently in each part of a window. This keeps light and dark
+backgrounds independently in each part of a window. A 32-sample disc and local
+brightness histogram avoid aliasing with glyph and line spacing. Foreground
+coverage remains gradual, preserving text antialiasing instead of thresholding
+it into broken, overly sharp strokes. This keeps light and dark
 panels black together, without inverting pictures or choosing one polarity for
 the entire window. Filled foreground strokes, narrow progress bars and thin
 window frames remain dimly visible in their original hues. Content refreshes once a second; a small pixel shift
@@ -23,7 +26,7 @@ retain their normal cleanup behavior. Locking manually remains available.
 
 This is a local visual filter, not semantic UI extraction. Smooth picture areas
 and busy textures are suppressed, but some high-contrast picture details may
-remain. Solid foreground shapes thicker than the 24-logical-pixel neighborhood
+remain. Solid foreground shapes thicker than the 72-logical-pixel neighborhood
 may lose their centers; it cannot reliably identify every app's text or progress
 controls. It reduces lit area/brightness, not the need for monitor
 firmware protection. No credentials, screenshots or window contents are persisted.
@@ -72,3 +75,6 @@ recorded separately from tests.
 Rounded/shadow fixtures also check for stray lit edge pixels. An optional private
 `AOD_TEST_IMAGE` fixture runs through the full AOD overlay, including its black
 backdrop and window outline, rather than displaying the filter alone.
+Dense light/dark text fixtures check smooth coverage, missing stroke pixels and
+spurious background pixels against the original raster. `--text-only` runs just
+these image checks. Set `AOD_TEST_SIZE=3840x2160` for a native 4K run.

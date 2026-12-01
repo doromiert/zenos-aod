@@ -1,6 +1,7 @@
 import GdkPixbuf from 'gi://GdkPixbuf';
 import GLib from 'gi://GLib';
 const root=ARGV[0];
+if(ARGV[1]!=='--text-only'){
 const [,data]=GLib.file_get_contents(root+'/result.json');
 const result=JSON.parse(new TextDecoder().decode(data));
 if(!result.pass)throw Error(result.error);
@@ -73,10 +74,32 @@ if(GLib.file_test(root+'/content-aod.png',GLib.FileTest.EXISTS)){
  let outsideLit=0,outlineLit=0;
  for(let y=0;y<content.height;y++)for(let x=0;x<content.width;x++){
   const i=y*content.rowstride+x*content.n_channels,peak=Math.max(bytes[i],bytes[i+1],bytes[i+2]);
-  if((x<40||x>=1880||y<40||y>=1075)&&peak)outsideLit++;
-  if(y===40&&x>=80&&x<1840&&peak>20)outlineLit++;
+  if((x<40||x>=content.width-40||y<40||y>=40+Math.round((content.width-80)*9/16))&&peak)outsideLit++;
+  if(y===40&&x>=80&&x<content.width-80&&peak>20)outlineLit++;
  }
  if(outsideLit)throw Error(`Content preview exposes ${outsideLit} wallpaper/panel pixels`);
- if(outlineLit<1700)throw Error(`Content preview lost window outline: ${outlineLit}`);
+ if(outlineLit<content.width-220)throw Error(`Content preview lost window outline: ${outlineLit}`);
  print(JSON.stringify({contentWallpaperBlack:true,outlinePixels:outlineLit}));
 }
+
+}
+const denseBefore=GdkPixbuf.Pixbuf.new_from_file(root+'/dense-before.png');
+const denseAfter=GdkPixbuf.Pixbuf.new_from_file(root+'/dense-aod.png');
+const denseSource=denseBefore.get_pixels(),denseOutput=denseAfter.get_pixels();
+const textMetrics=[];
+for(let panel=0;panel<2;panel++){
+ let squared=0,count=0,damaged=0,solid=0,backgroundLit=0;
+ const background=panel?232:32;
+ for(let y=85;y<635;y++)for(let x=85+panel*640;x<675+panel*640;x++){
+  const a=y*denseBefore.rowstride+x*denseBefore.n_channels,b=y*denseAfter.rowstride+x*denseAfter.n_channels;
+  const c=denseSource[a],actual=denseOutput[b];
+  const expected=76.5*Math.max(0,panel?(background-c)/background:(c-background)/(255-background));
+  if(expected>3){squared+=(actual-expected)**2;count++;}
+  if(expected>55){solid++;if(actual<expected*0.75)damaged++;}
+  if(c===background&&actual>3)backgroundLit++;
+ }
+ const rms=Math.sqrt(squared/count),damagedFraction=damaged/solid;
+ if(rms>7||damagedFraction>0.02||backgroundLit>20)throw Error(`Text corruption panel${panel}: rms=${rms}, damaged=${damagedFraction}, background=${backgroundLit}`);
+ textMetrics.push({panel,rms,damagedFraction,backgroundLit});
+}
+print(JSON.stringify({textMetrics}));

@@ -63,10 +63,12 @@ export async function run(setup,aod){
         translucent.add_effect(translucentEffect);translucentEffect.update(400,320,1);
         await delay(100);await setup.capture('rounded-aod.png');
     }finally{rounded.destroy();translucent.destroy();backdrop.destroy();}
+    const dense=await import(setup.dir.get_child('dense-text-test.js').get_uri());
+    await dense.run(setup,OutlineEffect);
     const sourceFile=GLib.getenv('AOD_TEST_IMAGE');
     if(sourceFile){
         const pixbuf=GdkPixbuf.Pixbuf.new_from_file(sourceFile);
-        const width=1840,height=Math.round(width*pixbuf.height/pixbuf.width);
+        const width=global.stage.width-80,height=Math.round(width*pixbuf.height/pixbuf.width);
         const image=St.TextureCache.get_default().load_file_async(Gio.File.new_for_path(sourceFile),width,height,1,1);
         image.set_position(40,40);image.set_size(width,height);
         Main.uiGroup.add_child(image);
