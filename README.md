@@ -39,6 +39,13 @@ are separate parts of the AOD overlay and remain enabled.
 The ZenOS GNOME profile enables AOD by default; set
 `desktops.gnome.aod.enable = false` to keep native idle/automatic lock defaults.
 Both styles preserve colors by default, with an optional **Grayscale** switch.
+**Blue Output (%)** adjusts blue independently in both styles: 100 keeps normal
+blue, and 0 removes the rendered blue channel. It also covers window outlines
+and grayscale content. Blue-only content can disappear at zero. Changes update
+an active preview immediately; returning to 100 removes the extra color effect.
+This controls rendered RGB, not panel hardware: later monitor/compositor color
+processing can still drive physical blue emitters. Default output is unchanged.
+
 The ZenOS user option `users.<name>.theming.gnome.aod.enable` installs/enables the
 extension and selects AOD in place of native session idle blanking/automatic
 locking. Dark mode is requested only while AOD is active; the previous explicit

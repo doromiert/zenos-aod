@@ -14,7 +14,7 @@ export async function run(setup,aod){
  let beat=0,last=GLib.get_monotonic_time();const timer=GLib.timeout_add(GLib.PRIORITY_DEFAULT,16,()=>{const now=GLib.get_monotonic_time();beat=Math.max(beat,(now-last)/1000);last=now;return GLib.SOURCE_CONTINUE;});
  try{
   aod.wake();aod._settings.set_string('mode','live');aod._settings.set_boolean('automatic',true);
-  aod._settings.set_boolean('grayscale',false);aod._settings.set_uint('idle-seconds',300);
+  aod._settings.set_boolean('grayscale',false);aod._settings.set_uint('blue-level',100);aod._settings.set_uint('idle-seconds',300);
   Main.overview.hide();let source;
   assert(!Main.panel.statusArea[aod.uuid],'standalone AOD panel icon still exists');
   const tile=aod._toggle;
@@ -40,6 +40,15 @@ export async function run(setup,aod){
   const initialRect=source.meta_window.get_frame_rect();
   const clip=entry.clone.get_clip();assert(Math.abs(clip[2]-initialRect.width)<2&&Math.abs(clip[3]-initialRect.height)<2,'filter includes shadow outside frame');
   await setup.capture('aod.png');await delay(1100);await setup.capture('progress.png');
+  const liveLayer=aod._layer,liveOverlay=aod._overlay;
+  const blueStart=GLib.get_monotonic_time();
+  aod._settings.set_uint('blue-level',0);await delay(80);
+  assert(aod.active&&aod._layer===liveLayer&&aod._overlay===liveOverlay&&aod._blueEffect,'blue change dismissed/rebuilt AOD');
+  assert(GLib.get_monotonic_time()-blueStart<400000,'blue output feedback exceeded400ms');
+  await setup.capture('live-blue-off.png');await delay(1100);await setup.capture('live-blue-off-progress.png');
+  aod._settings.set_uint('blue-level',25);await delay(80);await setup.capture('live-blue-dim.png');
+  aod._settings.set_uint('blue-level',100);await delay(80);
+  assert(aod.active&&!aod._blueEffect&&!liveLayer.get_effect('zenos-aod-blue'),'neutral blue retains extra effect');
   launcher.setenv('AOD_TEST_WINDOW_TITLE','Background popup',true);
   popup=launcher.spawnv([GLib.getenv('AOD_GJS'),'-m',setup.dir.get_child('test-window.js').get_path()]);
   let popupActor;
@@ -110,6 +119,12 @@ export async function run(setup,aod){
   assert(aod.active&&Main.screenShield.active,'notification dismissed native AOD');
   aod._onCapturedEvent(synthetic);assert(aod.active,'synthetic input dismissed native AOD');
   await setup.capture('lockscreen.png');
+  aod._settings.set_uint('blue-level',0);await delay(80);
+  assert(aod.active&&aod._usingShield&&!Main.screenShield.locked&&aod._blueEffect,'blue output changed lockscreen state');
+  await setup.capture('lockscreen-blue-off.png');
+  aod._settings.set_uint('blue-level',100);await delay(80);
+  assert(!aod._blueEffect&&!Main.screenShield._lockDialogGroup.get_effect('zenos-aod-blue'),'lockscreen blue effect not removed');
+
   keyboard.notify_keyval(GLib.get_monotonic_time(),Clutter.KEY_a,Clutter.KeyState.PRESSED);
   keyboard.notify_keyval(GLib.get_monotonic_time(),Clutter.KEY_a,Clutter.KeyState.RELEASED);
   await delay(350);assert(!aod.active&&!Main.screenShield.locked,'lockscreen wake');
@@ -126,9 +141,11 @@ export async function run(setup,aod){
   let removed=false;tile.connect('destroy',()=>{removed=true;});
   aod.disable();assert(removed,'tile survived extension disable');
   aod.enable();assert(aod._toggle!==tile&&aod._toggle.get_parent(),'tile failed to return after re-enable');
+  const blueTest=await import(setup.dir.get_child('blue-test.js').get_uri());
+  await blueTest.run(setup,aod);
   const filterTest=await import(setup.dir.get_child('filter-test.js').get_uri());
   await filterTest.run(setup,aod);
   assert(beat<400,'UI heartbeat exceeded400ms');
-  setup.write('result.json',{pass:true,nativeWindow:true,liveUpdates:true,filledText:true,windowFrame:true,shadowClipped:true,themeRestore:true,nativeLockscreen:true,sharedPreferences:true,grayscaleBothModes:true,quickSettingsTile:true,frameRect:{x:initialRect.x,y:initialRect.y,width:initialRect.width,height:initialRect.height},keyboardWake:true,pointerWake:true,cleanup:true,idleInhibitors:true,fullscreenGuard:true,fullscreenReplyRace:true,fullscreenManualPreview:true,nativeIdleTimeout:true,hidOnlyWake:true,backgroundWindow:true,buttonWake:true,scrollWake:true,maxGap:beat});
+  setup.write('result.json',{pass:true,nativeWindow:true,liveUpdates:true,filledText:true,windowFrame:true,shadowClipped:true,themeRestore:true,nativeLockscreen:true,sharedPreferences:true,grayscaleBothModes:true,blueOutputBothModes:true,blueOutputLiveUpdates:true,quickSettingsTile:true,frameRect:{x:initialRect.x,y:initialRect.y,width:initialRect.width,height:initialRect.height},keyboardWake:true,pointerWake:true,cleanup:true,idleInhibitors:true,fullscreenGuard:true,fullscreenReplyRace:true,fullscreenManualPreview:true,nativeIdleTimeout:true,hidOnlyWake:true,backgroundWindow:true,buttonWake:true,scrollWake:true,maxGap:beat});
  }finally{GLib.source_remove(timer);aod.wake();popup?.force_exit();app.force_exit();}
 }

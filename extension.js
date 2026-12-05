@@ -8,7 +8,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as QuickSettings from 'resource:///org/gnome/shell/ui/quickSettings.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
-import {OutlineEffect} from './effect.js';
+import {BlueOutputEffect,OutlineEffect} from './effect.js';
 import {SHIFTS,nextShift,visibleWindows,shouldActivate,hasFullscreenWindow} from './model.js';
 
 export default class AodExtension extends Extension {
@@ -33,7 +33,11 @@ export default class AodExtension extends Extension {
         this._indicator.quickSettingsItems.push(this._toggle);
         Main.panel.statusArea.quickSettings.addExternalIndicator(this._indicator);
         this._syncToggle();
-        this._connect(this._settings,'changed',(_settings,key)=>{if(key==='original-color-scheme')return;this.wake();this._syncToggle();this._watchIdle();});
+        this._connect(this._settings,'changed',(_settings,key)=>{
+            if(key==='original-color-scheme')return;
+            if(key==='blue-level'){this._syncBlueOutput();return;}
+            this.wake();this._syncToggle();this._watchIdle();
+        });
         this._connect(global.display,'restacked',()=>this._syncWindows());
         this._connect(global.display,'notify::focus-window',()=>this._tryIdle());
         this._connect(global.display,'in-fullscreen-changed',()=>this._tryIdle());
@@ -162,6 +166,20 @@ export default class AodExtension extends Extension {
         if(!shield.locked)shield.deactivate(false);
     }
     get active(){return Boolean(this._overlay||this._usingShield);}
+    _syncBlueOutput() {
+        if(!this.active)return;
+        const layer=this._usingShield?Main.screenShield._lockDialogGroup:this._layer;
+        const level=this._settings.get_uint('blue-level')/100;
+        if(level===1){
+            layer.remove_effect_by_name('zenos-aod-blue');this._blueEffect=null;
+        }else{
+            if(!this._blueEffect){
+                this._blueEffect=new BlueOutputEffect();
+                layer.add_effect_with_name('zenos-aod-blue',this._blueEffect);
+            }
+            this._blueEffect.setLevel(level);
+        }
+    }
     enter() {
         if(!this._enabled||this.active||Main.sessionMode.isLocked)return;
         this._toggle.menu.close();Main.panel.statusArea.quickSettings.menu.close();this._forceDarkTheme();
@@ -176,7 +194,7 @@ export default class AodExtension extends Extension {
         this._layer=new Clutter.Actor({layout_manager:new Clutter.FixedLayout()});
         this._overlay.add_child(this._layer);
         }
-        this._shiftIndex=0;this._syncWindows();this._raiseAod();
+        this._shiftIndex=0;this._syncWindows();this._syncBlueOutput();this._raiseAod();
         // Clone effects cache their offscreen texture; refresh live progress at 1Hz.
         this._refreshTimer=GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT,1,()=>{
             this._syncWindows();
@@ -233,6 +251,8 @@ export default class AodExtension extends Extension {
         if(this._shiftTimer){GLib.source_remove(this._shiftTimer);this._shiftTimer=0;}
         this._restoreTheme();
         if(!this.active)return;
+        const colorLayer=this._usingShield?Main.screenShield._lockDialogGroup:this._layer;
+        colorLayer.remove_effect_by_name('zenos-aod-blue');this._blueEffect=null;
         if(this._usingShield)this._leaveShield();
         for(const [source,entry] of this._clones)this._dropClone(source,entry);
         if(this._liveGrab){Main.popModal(this._liveGrab);this._liveGrab=null;}

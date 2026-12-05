@@ -13,6 +13,10 @@ export default class AodPreferences extends ExtensionPreferences {
         group.add(mode);
         const grayscale=new Adw.SwitchRow({title:'Grayscale',subtitle:'Remove colors from either AOD style'});
         settings.bind('grayscale',grayscale,'active',0);group.add(grayscale);
+        const blue=new Adw.SpinRow({title:'Blue Output (%)',
+            subtitle:'0 turns blue off; blue-only content may disappear',
+            adjustment:new Gtk.Adjustment({lower:0,upper:100,step_increment:1,page_increment:10}),digits:0});
+        settings.bind('blue-level',blue,'value',0);group.add(blue);
         for(const [key,title,min,max,step] of [['idle-seconds','Idle delay (seconds)',10,86400,30],
             ['brightness','AOD brightness',0.03,0.5,0.01],['pixel-shift-seconds','Pixel shift interval (seconds)',10,600,10]]){
             const row=new Adw.SpinRow({title,adjustment:new Gtk.Adjustment({lower:min,upper:max,step_increment:step,page_increment:step*5}),digits:key==='brightness'?2:0});

@@ -30,6 +30,48 @@ for(const name of ['grayscale.png','lockscreen.png']){
 }
 print('Grayscale verified for live windows and native lockscreen');
 
+const blueFiles=['blue-original.png','blue-neutral.png','blue-dim.png','blue-disabled.png','blue-restored.png'];
+const blueImages=blueFiles.map(name=>GdkPixbuf.Pixbuf.new_from_file(root+'/'+name));
+const blueBytes=blueImages.map(image=>image.get_pixels());
+let dimmedBlue=0;
+for(let y=0;y<blueImages[0].height;y++)for(let x=0;x<blueImages[0].width;x++){
+ const colors=blueImages.map((image,index)=>{
+  const offset=y*image.rowstride+x*image.n_channels;
+  return Array.from(blueBytes[index].slice(offset,offset+3));
+ });
+ const [original,neutral,dimmed,disabled,restored]=colors;
+ for(let c=0;c<3;c++)
+  if(original[c]!==neutral[c]||original[c]!==restored[c])throw Error('Neutral/removed blue effect changes original output');
+ for(let c=0;c<2;c++)
+  if(original[c]!==dimmed[c]||original[c]!==disabled[c])throw Error('Blue control changes red or green');
+ if(disabled[2]!==0)throw Error('Blue disabled output still contains blue');
+ if(original[2]>32){
+  if(dimmed[2]<=0||dimmed[2]>=original[2])throw Error('Blue dimming is not between off and normal');
+  dimmedBlue++;
+ }
+}
+if(dimmedBlue<10000)throw Error('Blue fixture has insufficient colored pixels');
+const blueOutput=[];
+for(const name of ['live-blue-off.png','live-blue-off-progress.png','lockscreen-blue-off.png']){
+ const image=GdkPixbuf.Pixbuf.new_from_file(root+'/'+name),bytes=image.get_pixels();
+ let lit=0,blue=0;
+ for(let y=0;y<image.height;y++)for(let x=0;x<image.width;x++){
+  const i=y*image.rowstride+x*image.n_channels;
+  if(bytes[i]||bytes[i+1])lit++;
+  if(bytes[i+2])blue++;
+ }
+ if(blue||!lit)throw Error(`${name}: blue=${blue}, remaining lit=${lit}`);
+ blueOutput.push({name,bluePixels:blue,litPixels:lit});
+}
+const liveBefore=GdkPixbuf.Pixbuf.new_from_file(root+'/live-blue-off.png');
+const liveAfter=GdkPixbuf.Pixbuf.new_from_file(root+'/live-blue-off-progress.png');
+const liveBeforeBytes=liveBefore.get_pixels(),liveAfterBytes=liveAfter.get_pixels();
+let changed=0;
+for(let i=0;i<liveBeforeBytes.length;i++)if(liveBeforeBytes[i]!==liveAfterBytes[i])changed++;
+if(changed<10)throw Error('Blue effect freezes live content updates');
+print(JSON.stringify({dimmedBluePixels:dimmedBlue,blueOutput,liveChangedChannels:changed,redGreenUnchanged:true,neutralUnchanged:true}));
+
+
 const mixed=GdkPixbuf.Pixbuf.new_from_file(root+'/mixed-aod.png');
 const mixedBytes=mixed.get_pixels();
 function pixel(x,y){const i=y*mixed.rowstride+x*mixed.n_channels;return Array.from(mixedBytes.slice(i,i+3));}

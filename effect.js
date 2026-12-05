@@ -1,6 +1,16 @@
 import Cogl from 'gi://Cogl';
 import GObject from 'gi://GObject';
 import Shell from 'gi://Shell';
+export const BlueOutputEffect = GObject.registerClass({GTypeName:'ZenOSAodBlueOutputEffect'},class BlueOutputEffect extends Shell.GLSLEffect {
+    vfunc_build_pipeline() {
+        this.add_glsl_snippet(Cogl.SnippetHook.FRAGMENT,'uniform float aod_blue_level;',
+            'cogl_color_out.b *= aod_blue_level;',false);
+    }
+    setLevel(level) {
+        this.set_uniform_float(this.get_uniform_location('aod_blue_level'),1,[level]);
+        this.queue_repaint();
+    }
+});
 export const OutlineEffect = GObject.registerClass({GTypeName:'ZenOSAodContentEffect'},class OutlineEffect extends Shell.GLSLEffect {
     _init(brightness,grayscale=false) {super._init();this._brightness=brightness;this._grayscale=grayscale;}
     vfunc_build_pipeline() {
