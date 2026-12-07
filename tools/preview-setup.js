@@ -32,7 +32,7 @@ export default class Setup extends Extension {
   const style=GLib.getenv('AOD_PREVIEW_MODE');if(style)aod._settings.set_string('mode',style);
   Main.overview.hide();await delay(500);
   // A shell actor fixture exercises filtering without reading the user's windows.
-  this.fixture=new St.BoxLayout({vertical:true,width:700,height:420,x:200,y:150,style:'background-color:#303034;padding:30px;spacing:20px;'});
+  this.fixture=new St.BoxLayout({orientation:Clutter.Orientation.VERTICAL,width:700,height:420,x:200,y:150,style:'background-color:#303034;padding:30px;spacing:20px;'});
   this.fixture.add_child(new St.Label({text:'AOD preview — downloading',style:'font-size:24px;color:white;'}));
   this.progress=new St.Widget({width:420,height:20,x_align:Clutter.ActorAlign.START,style:'background-color:#67a7e8;'});this.fixture.add_child(this.progress);
   this.fixture.add_child(new St.Label({text:'Agent working in the background…\n12 of 40 items complete',style:'font-size:18px;color:#eeeeee;'}));

@@ -1,19 +1,19 @@
 import Cogl from 'gi://Cogl';
 import GObject from 'gi://GObject';
-import Shell from 'gi://Shell';
-export const BlueOutputEffect = GObject.registerClass({GTypeName:'ZenOSAodBlueOutputEffect'},class BlueOutputEffect extends Shell.GLSLEffect {
-    vfunc_build_pipeline() {
-        this.add_glsl_snippet(Cogl.SnippetHook.FRAGMENT,'uniform float aod_blue_level;',
-            'cogl_color_out.b *= aod_blue_level;',false);
+import Clutter from 'gi://Clutter';
+export const BlueOutputEffect = GObject.registerClass({GTypeName:'ZenOSAodBlueOutputEffect'},class BlueOutputEffect extends Clutter.ShaderEffect {
+    vfunc_get_static_snippet() {
+        return Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT,'uniform float aod_blue_level;',
+            'cogl_color_out.b *= aod_blue_level;');
     }
     setLevel(level) {
-        this.set_uniform_float(this.get_uniform_location('aod_blue_level'),1,[level]);
+        this.set_uniform_float('aod_blue_level',1,[level]);
         this.queue_repaint();
     }
 });
-export const OutlineEffect = GObject.registerClass({GTypeName:'ZenOSAodContentEffect'},class OutlineEffect extends Shell.GLSLEffect {
+export const OutlineEffect = GObject.registerClass({GTypeName:'ZenOSAodContentEffect'},class OutlineEffect extends Clutter.ShaderEffect {
     _init(brightness,grayscale=false) {super._init();this._brightness=brightness;this._grayscale=grayscale;}
-    vfunc_build_pipeline() {
+    vfunc_get_static_snippet() {
         // A disc avoids sampling text repeatedly at one glyph/line spacing.
         const samples=Array.from({length:32},(_,i)=>{
             const angle=i*2.399963229728653,radius=Math.sqrt((i+0.5)/32);
@@ -24,7 +24,7 @@ export const OutlineEffect = GObject.registerClass({GTypeName:'ZenOSAodContentEf
                 coverage[bin]+=sample.a*vote;
                 available+=vote;`;
         }).join('\n');
-        this.add_glsl_snippet(Cogl.SnippetHook.FRAGMENT, `
+        return Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, `
             uniform float aod_brightness;
             uniform float aod_grayscale;
             uniform vec2 aod_radius;
@@ -79,15 +79,15 @@ export const OutlineEffect = GObject.registerClass({GTypeName:'ZenOSAodContentEf
             vec3 hue=peak>0.04?color/peak:vec3(1.0);
             hue=mix(hue,vec3(dot(hue,vec3(0.2126,0.7152,0.0722))),aod_grayscale);
             cogl_color_out=vec4(hue*ink*aod_brightness*alpha,alpha);
-        `,false);
+        `);
     }
     update(width,height,scale=1,frame=[0,0,width,height]) {
-        this.set_uniform_float(this.get_uniform_location('aod_brightness'),1,[this._brightness]);
-        this.set_uniform_float(this.get_uniform_location('aod_grayscale'),1,[this._grayscale?1:0]);
+        this.set_uniform_float('aod_brightness',1,[this._brightness]);
+        this.set_uniform_float('aod_grayscale',1,[this._grayscale?1:0]);
         width=Math.max(1,width);height=Math.max(1,height);
         const halfPixel=0.5/scale;
-        this.set_uniform_float(this.get_uniform_location('aod_radius'),2,[36/width,36/height]);
-        this.set_uniform_float(this.get_uniform_location('aod_bounds'),4,
+        this.set_uniform_float('aod_radius',2,[36/width,36/height]);
+        this.set_uniform_float('aod_bounds',4,
             [(frame[0]+halfPixel)/width,(frame[1]+halfPixel)/height,
                 (frame[0]+frame[2]-halfPixel)/width,(frame[1]+frame[3]-halfPixel)/height]);
     }
